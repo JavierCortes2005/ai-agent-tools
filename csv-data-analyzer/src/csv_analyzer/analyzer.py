@@ -68,7 +68,10 @@ def analyze_missing_values(df: pd.DataFrame) -> pd.DataFrame:
     missing_count = df.isnull().sum()
 
     # Calculamos el porcentaje de valores ausentes por columna
-    missing_percentage = (missing_count / len(df)) * 100
+    if len(df) == 0:
+        missing_percentage = pd.Series(0.0, index=df.columns)
+    else:
+        missing_percentage = (missing_count / len(df)) * 100
 
     # Creamos un DataFrame con los resultados
     missing_info = pd.DataFrame({
@@ -133,6 +136,10 @@ def get_descriptive_statistics(df: pd.DataFrame) -> pd.DataFrame:
 
     # Seleccionamos únicamente las columnas numéricas
     numeric_df = df.select_dtypes(include="number")
+
+    # Comprobamos que existan columnas numéricas
+    if numeric_df.empty:
+        return pd.DataFrame()
 
     # Calculamos las estadísticas descriptivas y redondeamos a dos decimales
     statistics = numeric_df.describe().round(2)

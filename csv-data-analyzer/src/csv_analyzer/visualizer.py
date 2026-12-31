@@ -76,6 +76,12 @@ def generate_correlation_heatmap(
             "Se necesitan al menos dos columnas numéricas para calcular correlaciones."
         )
 
+    # Comprobamos que existan registros para calcular las correlaciones
+    if numeric_df.empty:
+        raise ValueError(
+            "El dataset no contiene registros para calcular correlaciones."
+        )
+
     # Calculamos la matriz de correlaciones
     correlation_matrix = numeric_df.corr()
 
