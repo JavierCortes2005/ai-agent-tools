@@ -1,10 +1,12 @@
 import argparse
+import pandas as pd
 from csv_analyzer.analyzer import load_csv
 from csv_analyzer.report import generate_report, save_report
 from csv_analyzer.visualizer import (
     generate_histograms,
     generate_correlation_heatmap
 )
+
 
 def parse_arguments():
     """
@@ -30,17 +32,15 @@ def parse_arguments():
 
     return args
 
-def main():
+
+def main(file_path: str, output_dir: str = "csv-data-analyzer/reports"):
     """
     Función principal que ejecuta el analizador CSV.
     """
 
-    # Obtenemos los argumentos introducidos por el usuario
-    args = parse_arguments()
-
     try:
         # Cargamos el archivo CSV
-        df = load_csv(args.file)
+        df = load_csv(file_path)
 
         # Mostramos información básica del dataset
         print("\nArchivo CSV cargado correctamente.")
@@ -52,28 +52,59 @@ def main():
         report = generate_report(df)
 
         # Definimos la ruta donde guardaremos el informe
-        output_path = "csv-data-analyzer/reports/report.json"
+        output_path = f"{output_dir}/report.json"
 
         # Guardamos el informe en formato JSON
         save_report(report, output_path)
 
-        # Generamos los histogramas de las columnas numéricas
-        generate_histograms(df, "csv-data-analyzer/reports")
-
-        # Generamos el mapa de correlaciones
-        generate_correlation_heatmap(df, "csv-data-analyzer/reports")
-
-        # Informamos al usuario de que los gráficos se han generado
-        print("\nGráficos generados correctamente.")
-        print("Ubicación: csv-data-analyzer/reports/")
-
-        # Informamos al usuario de que el informe se ha generado
         print("\nInforme generado correctamente.")
         print(f"Ubicación: {output_path}")
+
+        # Seleccionamos las columnas numéricas del dataset
+        numeric_df = df.select_dtypes(include="number")
+
+        # Eliminamos las columnas numéricas que no contienen datos válidos
+        valid_numeric_columns = numeric_df.dropna(axis=1, how="all")
+
+        # Comprobamos si existen columnas numéricas con datos
+        if not numeric_df.empty and numeric_df.notna().any().any():
+
+            # Generamos los histogramas
+            generate_histograms(valid_numeric_columns, output_dir)
+
+            print("\nHistogramas generados correctamente.")
+
+            # Comprobamos que existan al menos dos columnas numéricas con datos
+            if valid_numeric_columns.shape[1] >= 2:
+
+                # Generamos el mapa de correlaciones
+                generate_correlation_heatmap(
+                    df,
+                    output_dir
+                )
+
+                print("Mapa de correlaciones generado correctamente.")
+
+            else:
+                print(
+                    "No se ha generado el mapa de correlaciones: "
+                    "se necesitan al menos dos columnas numéricas."
+                )
+
+        else:
+            print(
+                "\nNo se han generado gráficos: "
+                "no existen columnas numéricas con datos."
+            )
+
+        print("\nProceso de análisis finalizado.")
+        print("Resultados guardados en: csv-data-analyzer/reports/")
 
     except FileNotFoundError as error:
         # Mostramos un mensaje si el archivo no existe
         print(f"\nError: {error}")
 
+
 if __name__ == "__main__":
-    main()
+    args = parse_arguments()
+    main(args.file)
